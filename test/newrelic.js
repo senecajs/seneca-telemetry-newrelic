@@ -11,9 +11,10 @@ exports.config = {
    */
   app_name: ['seneca-telemetry-newrelic-test01'],
   /**
-   * Your New Relic license key.
+   * Your New Relic license key, from the environment variable
+   * NEW_RELIC_LICENSE_KEY. Never write the key into this file.
    */
-  license_key: '08e68d037a0ae524e9b529a9566b1d04c14eNRAL',
+  license_key: process.env.NEW_RELIC_LICENSE_KEY || '',
   /**
    * This setting controls distributed tracing.
    * Distributed tracing lets you see the path that a request takes through your
