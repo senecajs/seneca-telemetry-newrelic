@@ -1,4 +1,4 @@
-export declare type NewRelicOptions = {
+export type NewRelicOptions = {
     enabled: boolean;
     tracing?: NewrelicTracingApi;
     segment?: NewrelicSegmentApi;
@@ -6,8 +6,8 @@ export declare type NewRelicOptions = {
     events?: NewrelicEventsApi;
     debug: boolean;
 };
-export declare type Spec = Record<any, any>;
-export declare type Nullable<T> = T | null;
+export type Spec = Record<any, any>;
+export type Nullable<T> = T | null;
 export interface NewrelicTracingApi {
     enabled: boolean;
     accountApiKey: string;

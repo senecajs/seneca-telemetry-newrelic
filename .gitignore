@@ -110,4 +110,8 @@ yarn.lock
 test/local-config.js
 
 # Newrelic personal config
-newrelic.js
+/newrelic.js
+newrelic_agent.log
+
+# Tests compiled by npm test (tsc -p test).
+dist-test/

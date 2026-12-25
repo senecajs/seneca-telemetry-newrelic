@@ -62,10 +62,13 @@ export class TracingCollector {
       if (spec.manualEndTime && spec.manualStartTime && !spec.dispatched) {
         try {
           await this.sendTracing(spec);
-          spec.dispatched = true;
-          this._clearQueue();
         } catch (error: any) {
           this.seneca.log.error(error.message || error.stack);
+        } finally {
+          // A span is sent once. Drop it also when that failed, as the list
+          // grows without limit otherwise.
+          spec.dispatched = true;
+          this._clearQueue();
         }
       }
     } else {

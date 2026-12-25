@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.EventsCollector = void 0;
+exports.EventsCollector = EventsCollector;
 const events_1 = require("@newrelic/telemetry-sdk/dist/src/telemetry/events");
 function EventsCollector(eventsApiKey) {
     const eventsClient = new events_1.EventClient({
@@ -29,5 +29,4 @@ function EventsCollector(eventsApiKey) {
     }
     return { event_handler };
 }
-exports.EventsCollector = EventsCollector;
 //# sourceMappingURL=events-collector.js.map

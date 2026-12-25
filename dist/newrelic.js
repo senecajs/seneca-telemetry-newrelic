@@ -5,47 +5,36 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 const newrelic_1 = __importDefault(require("newrelic"));
-const gubu_1 = require("gubu");
 const tracing_collector_1 = require("./tracing-collector");
 const metrics_collector_1 = require("./metrics-collector");
 const events_collector_1 = require("./events-collector");
+// Ends the open segment of a message. The key is the meta object of the
+// message, as each call of an action has its own segment.
+const endSegmentMap = new WeakMap();
 function addSegment(spec) {
-    var _a;
-    if ((_a = spec.ctx.actdef) === null || _a === void 0 ? void 0 : _a.func) {
-        const { ctx, data } = spec;
-        const pattern = ctx.actdef.pattern;
-        const origfunc = ctx.actdef.func;
-        const meta = data.meta;
-        const context = ctx.seneca.context;
-        if (ctx.actdef.func.$$newrelic_wrapped$$) {
-            return;
-        }
-        // ensure each action has it's own endSegment
-        context.newrelic = context.newrelic || {};
-        let endSegmentMap = (context.newrelic.endSegmentMap = context.newrelic.endSegmentMap || {});
-        ctx.actdef.func = function (...args) {
-            const instance = this;
-            newrelic_1.default.startSegment(pattern + '~' + origfunc.name, true, function handler(endSegmentHandler) {
-                endSegmentMap[meta.mi] = (endSegmentMap[meta.mi] || {});
-                endSegmentMap[meta.mi].endSegmentHandler = endSegmentHandler;
-                return origfunc.call(instance, ...args);
-            }, function endSegmentHandler() { });
-            ctx.actdef.func.$$newrelic_wrapped$$ = true;
-        };
-        Object.defineProperty(ctx.actdef.func, 'name', { value: 'newrelic_' + origfunc.name });
+    const { actdef } = spec.ctx;
+    // An action is wrapped once, by its first message.
+    if (!(actdef === null || actdef === void 0 ? void 0 : actdef.func) || actdef.func.$$newrelic_wrapped$$) {
+        return;
     }
+    const pattern = actdef.pattern;
+    const origfunc = actdef.func;
+    actdef.func = function (msg, reply, meta) {
+        const instance = this;
+        return newrelic_1.default.startSegment(pattern + '~' + origfunc.name, true, function handler(endSegmentHandler) {
+            endSegmentMap.set(meta, endSegmentHandler);
+            return origfunc.call(instance, msg, reply, meta);
+        }, function endSegmentHandler() { });
+    };
+    actdef.func.$$newrelic_wrapped$$ = true;
+    Object.defineProperty(actdef.func, 'name', { value: 'newrelic_' + origfunc.name });
 }
 function endSegment(spec) {
-    var _a;
-    const meta = spec.data.meta;
-    const context = spec.ctx.seneca.context;
-    const endSegmentMap = (_a = context.newrelic) === null || _a === void 0 ? void 0 : _a.endSegmentMap;
-    if (endSegmentMap && endSegmentMap[meta.mi]) {
-        const endSegmentHandler = endSegmentMap[meta.mi].endSegmentHandler;
-        if (endSegmentHandler) {
-            delete endSegmentMap[meta.mi];
-            endSegmentHandler();
-        }
+    const { meta } = spec.data;
+    const endSegmentHandler = endSegmentMap.get(meta);
+    if (endSegmentHandler) {
+        endSegmentMap.delete(meta);
+        endSegmentHandler();
     }
 }
 function preload(opts) {
@@ -100,6 +89,7 @@ function newrelic(options) {
         return;
     }
     const seneca = this;
+    const { Skip } = seneca.valid;
     seneca.message('plugin:newrelic,get:info', get_info);
     if (seneca.metrics_api_key) {
         const { metric_count_handler, metric_summary_handler, metric_gauge_handler } = (0, metrics_collector_1.MetricsCollector)(seneca.metrics_api_key);
@@ -110,7 +100,7 @@ function newrelic(options) {
             type: 'count',
             value: Number,
             name: String,
-            attributes: (0, gubu_1.Skip)({}),
+            attributes: Skip({}),
         }, metric_count_handler)
             .message({
             plugin: 'newrelic',
@@ -118,20 +108,20 @@ function newrelic(options) {
             type: 'gauge',
             value: Number,
             name: String,
-            attributes: (0, gubu_1.Skip)({}),
+            attributes: Skip({}),
         }, metric_gauge_handler)
             .message({
             plugin: 'newrelic',
             api: 'metric',
             type: 'summary',
-            value: (0, gubu_1.Some)({
-                count: (0, gubu_1.Skip)(Number),
-                sum: (0, gubu_1.Skip)(Number),
-                min: (0, gubu_1.Skip)(Number),
-                max: (0, gubu_1.Skip)(Number),
-            }),
+            value: {
+                count: Skip(Number),
+                sum: Skip(Number),
+                min: Skip(Number),
+                max: Skip(Number),
+            },
             name: String,
-            attributes: (0, gubu_1.Skip)({})
+            attributes: Skip({})
         }, metric_summary_handler);
     }
     if (seneca.events_api_key) {
@@ -141,7 +131,7 @@ function newrelic(options) {
             plugin: 'newrelic',
             api: 'event',
             eventType: String,
-            attributes: (0, gubu_1.Some)({}),
+            attributes: {},
         }, event_handler);
     }
     async function get_info(_msg) {

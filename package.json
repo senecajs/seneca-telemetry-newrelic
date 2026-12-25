@@ -1,11 +1,14 @@
 {
   "name": "@seneca/telemetry-newrelic",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "main": "dist/newrelic.js",
   "type": "commonjs",
   "types": "dist/newrelic.d.ts",
   "description": "Handle incoming messages within other frameworks.",
-  "homepage": "https://github.com/senecajs/seneca-telemetry-newrelic",
+  "homepage": "https://github.com/senecajs/seneca-telemetry-newrelic#readme",
+  "bugs": {
+    "url": "https://github.com/senecajs/seneca-telemetry-newrelic/issues"
+  },
   "keywords": [
     "seneca",
     "telemetry-newrelic"
@@ -13,18 +16,21 @@
   "author": "Richard Rodger - richardrodger.com",
   "repository": {
     "type": "git",
-    "url": "git://github.com/senecajs/seneca-telemetry-newrelic.git"
+    "url": "git+https://github.com/senecajs/seneca-telemetry-newrelic.git"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
-    "test": "jest",
-    "test-some": "jest -t",
-    "test-watch": "jest --watchAll",
+    "test": "tsc -p test && node --enable-source-maps --test --test-timeout=11111 --experimental-test-coverage --test-coverage-include=\"dist-test/src/**\" --test-coverage-include=\"src/**\" \"dist-test/test/*.test.js\"",
+    "test-nocov": "tsc -p test && node --enable-source-maps --test --test-timeout=11111 \"dist-test/test/*.test.js\"",
+    "test-some": "tsc -p test && node --enable-source-maps --test --test-timeout=11111 --test-name-pattern=\"$TEST_PATTERN\" \"dist-test/test/*.test.js\"",
     "watch": "tsc -w -d",
     "build": "tsc -d",
     "doc": "seneca-doc",
-    "clean": "rm -rf node_modules yarn.lock package-lock.json",
+    "clean": "rm -rf node_modules dist-test yarn.lock package-lock.json",
     "reset": "npm run clean && npm i && npm test",
-    "repo-tag": "REPO_VERSION=`node -e \"console.log(require('./package').version)\"` && echo TAG: v$REPO_VERSION && git commit -a -m v$REPO_VERSION && git push && git tag v$REPO_VERSION && git push --tags;",
+    "repo-tag": "REPO_VERSION=`node -e \"console.log(require('./package').version)\"` && echo TAG: v$REPO_VERSION && git commit -a --allow-empty -m v$REPO_VERSION && git push && git tag v$REPO_VERSION && git push --tags;",
     "repo-publish": "npm run clean && npm i && npm run repo-publish-quick",
     "repo-publish-quick": "npm run build && npm run test && npm run doc && npm run repo-tag && npm publish --access public --registry https://registry.npmjs.org "
   },
@@ -32,33 +38,26 @@
   "files": [
     "dist",
     "src/**/*.ts",
-    "LICENSE"
+    "LICENSE",
+    "README.md",
+    "CHANGES.md"
   ],
-  "devDependencies": {
-    "@seneca/doc": "4.0.1",
-    "@seneca/provider": "0.2.0",
-    "@types/jest": "27.0.3",
-    "@types/newrelic": "7.0.3",
-    "@types/node": "16.11.36",
-    "esbuild": "0.14.3",
-    "esbuild-jest": "0.5.0",
-    "express": "4.18.1",
-    "jest": "27.4.4",
-    "seneca": "3",
-    "seneca-entity": "16.0.3",
-    "seneca-msg-test": "3.2.0",
-    "seneca-promisify": "2",
-    "typescript": "4.5.3"
+  "engines": {
+    "node": ">=24"
   },
   "peerDependencies": {
-    "seneca": ">=3",
-    "seneca-promisify": ">=2",
-    "@newrelic/telemetry-sdk": ">=0.6",
-    "newrelic": ">=8"
+    "newrelic": ">=14.0.0",
+    "seneca": "^4.0.0"
   },
   "dependencies": {
-    "@newrelic/telemetry-sdk": "0.6.0",
-    "gubu": "2.0.1",
-    "newrelic": "8.10.0"
+    "@newrelic/telemetry-sdk": "0.6.0"
+  },
+  "devDependencies": {
+    "@seneca/doc": "^9.0.0",
+    "@types/newrelic": "^9.14.8",
+    "@types/node": "^24.13.3",
+    "newrelic": "^14.16.0",
+    "seneca": "^4.0.0",
+    "typescript": "^5.9.3"
   }
 }

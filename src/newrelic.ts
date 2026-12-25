@@ -2,7 +2,6 @@
 
 
 import NewRelic from 'newrelic';
-import { Skip, Some } from 'gubu';
 
 import { TracingCollector } from './tracing-collector';
 import { MetricsCollector } from './metrics-collector';
@@ -10,54 +9,46 @@ import { EventsCollector } from './events-collector';
 
 import { NewRelicOptions, Nullable, Spec } from './types';
 
+// Ends the open segment of a message. The key is the meta object of the
+// message, as each call of an action has its own segment.
+const endSegmentMap: WeakMap<object, () => void> = new WeakMap()
+
 function addSegment(spec: Spec) {
-  if (spec.ctx.actdef?.func) {
-    const { ctx, data } = spec
-    const pattern = ctx.actdef.pattern
-    const origfunc = ctx.actdef.func
-    const meta = data.meta
-    const context = ctx.seneca.context
-    
-    if(ctx.actdef.func.$$newrelic_wrapped$$) {
-      return
-    }
+  const { actdef } = spec.ctx
 
-    // ensure each action has it's own endSegment
-    context.newrelic = context.newrelic || {}
-    let endSegmentMap =
-      (context.newrelic.endSegmentMap = context.newrelic.endSegmentMap || {})
-
-    ctx.actdef.func = function(this: any, ...args: any) {
-      const instance = this
-      NewRelic.startSegment(
-        pattern + '~' + origfunc.name,
-        true,
-        function handler(endSegmentHandler: any) {
-          endSegmentMap[meta.mi] = (endSegmentMap[meta.mi] || {})
-          endSegmentMap[meta.mi].endSegmentHandler = endSegmentHandler
-          return origfunc.call(instance, ...args)
-        },
-        function endSegmentHandler() { }
-      )
-
-      ctx.actdef.func.$$newrelic_wrapped$$ = true;
-    }
-
-    Object.defineProperty(
-      ctx.actdef.func, 'name', { value: 'newrelic_' + origfunc.name })
+  // An action is wrapped once, by its first message.
+  if (!actdef?.func || actdef.func.$$newrelic_wrapped$$) {
+    return
   }
+
+  const pattern = actdef.pattern
+  const origfunc = actdef.func
+
+  actdef.func = function(this: any, msg: any, reply: any, meta: any) {
+    const instance = this
+    return NewRelic.startSegment(
+      pattern + '~' + origfunc.name,
+      true,
+      function handler(endSegmentHandler: any) {
+        endSegmentMap.set(meta, endSegmentHandler)
+        return origfunc.call(instance, msg, reply, meta)
+      },
+      function endSegmentHandler() { }
+    )
+  }
+
+  actdef.func.$$newrelic_wrapped$$ = true
+
+  Object.defineProperty(
+    actdef.func, 'name', { value: 'newrelic_' + origfunc.name })
 }
 
 function endSegment(spec: Spec) {
-  const meta = spec.data.meta
-  const context = spec.ctx.seneca.context
-  const endSegmentMap = context.newrelic?.endSegmentMap
-  if (endSegmentMap && endSegmentMap[meta.mi]) {
-    const endSegmentHandler = endSegmentMap[meta.mi].endSegmentHandler
-    if (endSegmentHandler) {
-      delete endSegmentMap[meta.mi]
-      endSegmentHandler()
-    }
+  const { meta } = spec.data
+  const endSegmentHandler = endSegmentMap.get(meta)
+  if (endSegmentHandler) {
+    endSegmentMap.delete(meta)
+    endSegmentHandler()
   }
 }
 
@@ -124,6 +115,7 @@ function newrelic(this: any, options: NewRelicOptions) {
     }
 
     const seneca: any = this
+    const { Skip } = seneca.valid
 
     seneca.message('plugin:newrelic,get:info', get_info)
 
@@ -150,12 +142,12 @@ function newrelic(this: any, options: NewRelicOptions) {
           plugin: 'newrelic',
           api: 'metric',
           type: 'summary',
-          value: Some({
+          value: {
             count: Skip(Number),
             sum: Skip(Number),
             min: Skip(Number),
             max: Skip(Number),
-          }),
+          },
           name: String,
           attributes: Skip({})
         }, metric_summary_handler);
@@ -167,7 +159,7 @@ function newrelic(this: any, options: NewRelicOptions) {
           plugin: 'newrelic',
           api: 'event',
           eventType: String,
-          attributes: Some({}),
+          attributes: {},
         }, event_handler)
     }
 

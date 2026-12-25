@@ -25,10 +25,10 @@ export function MetricsCollector(metricApiKey: string) {
     const { name, value, attributes } = msg;
     const { count, sum, min, max } = value;
     const summaryData = {
-      count: count || 0,
-        sum: sum || 0,
-        min: min || Infinity,
-        max: max || -Infinity ,
+      count: count ?? 0,
+      sum: sum ?? 0,
+      min: min ?? Infinity,
+      max: max ?? -Infinity,
     }
     const summaryMetrics = new SummaryMetric(name, summaryData, attributes || {});
     const batch = _metricBatchBuilder(summaryMetrics);
