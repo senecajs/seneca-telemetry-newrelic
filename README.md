@@ -5,10 +5,8 @@
 
 [![npm version](https://img.shields.io/npm/v/@seneca/telemetry-newrelic.svg)](https://npmjs.com/package/@seneca/telemetry-newrelic)
 [![build](https://github.com/senecajs/seneca-telemetry-newrelic/actions/workflows/build.yml/badge.svg)](https://github.com/senecajs/seneca-telemetry-newrelic/actions/workflows/build.yml)
-[![Coverage Status](https://coveralls.io/repos/github/senecajs/seneca-telemetry-newrelic/badge.svg?branch=main)](https://coveralls.io/github/senecajs/seneca-telemetry-newrelic?branch=main)
 [![Known Vulnerabilities](https://snyk.io/test/github/senecajs/seneca-telemetry-newrelic/badge.svg)](https://snyk.io/test/github/senecajs/seneca-telemetry-newrelic)
 [![DeepScan grade](https://deepscan.io/api/teams/5016/projects/21069/branches/594597/badge/grade.svg)](https://deepscan.io/dashboard#view=project&tid=5016&pid=21069&bid=594597)
-[![Maintainability](https://api.codeclimate.com/v1/badges/8f582b6e8160841b076f/maintainability)](https://codeclimate.com/github/senecajs/seneca-telemetry-newrelic/maintainability)
 
 | ![Voxgig](https://www.voxgig.com/res/img/vgt01r.png) | This open source module is sponsored and supported by [Voxgig](https://www.voxgig.com). |
 |---|---|
@@ -17,8 +15,10 @@ Capture NewRelic telemetry for Seneca actions.
 
 ## Install
 
+Requires Seneca 4 and Node.js 24 or later.
+
 ```sh
-npm install @seneca/telemetry-newrelic
+npm install seneca@^4 newrelic @seneca/telemetry-newrelic
 ```
 
 **Dependencies:**
@@ -29,14 +29,15 @@ npm install @seneca/telemetry-newrelic
 
 ```js
 const Seneca = require('seneca');
-const newrelicPlugin = require('seneca-telemetry-newrelic');
+const newrelicPlugin = require('@seneca/telemetry-newrelic');
 
 const SECRET_NEWRELIC_API_KEY = "SECRET_NEWRELIC_API_KEY";
 const MY_SERVICE_NAME = "MY_SERVICE_NAME";
 
 const senecaInstance = Seneca()
-  .use('promisify')
   .use(newrelicPlugin, {
+    // The plugin does nothing without this
+    enabled: true,
     // Enable Tracing
     tracing: {
       enabled: true,
@@ -88,7 +89,8 @@ Events API should be used to track specific/edge cases. In most cases, try to us
 // The base pattern is: "plugin:newrelic,api:event"
 // All res objects follow the same pattern: { err?: Error, statusCode?: number, body? }
 
-seneca.act('plugin:newrelic,api:event,somethingHappened,attributes:{isOK:false,error:"System Crash - CODE 784"}', (err, res) => {
+// eventType must be typeof string
+seneca.act('plugin:newrelic,api:event,eventType:somethingHappened,attributes:{isOK:false,error:"System Crash - CODE 784"}', (err, res) => {
   // err is null
   // handle res here (Check for errors, log data, et cetera)
 });
@@ -137,7 +139,9 @@ When an action is dispatched, Seneca traces it until it finishes, then sends the
 
 ### Segment
 
-TODO
+After enabling it, the [New Relic Node.js agent](https://docs.newrelic.com/docs/apm/agents/nodejs-agent/getting-started/introduction-new-relic-nodejs/) (the `newrelic` package) records each Seneca action as a [custom segment](https://docs.newrelic.com/docs/apm/agents/nodejs-agent/api-guides/nodejs-agent-api/#startSegment) of the current transaction. The name of the segment is the pattern and the name of the action, for example `a:1,b:2~my_action`. Actions that run outside a transaction are not recorded.
+
+This is the only part of the plugin that uses the agent. The application starts the agent, and gives it a name and a license key, with a [configuration file or environment variables](https://docs.newrelic.com/docs/apm/agents/nodejs-agent/installation-configuration/nodejs-agent-configuration/). Load `newrelic` before any other module.
 
 ## Contributing
 
@@ -148,6 +152,8 @@ The [Senecajs org](https://github.com/senecajs/) encourages open participation. 
 ```sh
 npm run test
 ```
+
+The tests send nothing to New Relic and need no key.
 
 ## Background
 

@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.MetricsCollector = void 0;
+exports.MetricsCollector = MetricsCollector;
 const metrics_1 = require("@newrelic/telemetry-sdk/dist/src/telemetry/metrics");
 function MetricsCollector(metricApiKey) {
     const metricsClient = new metrics_1.MetricClient({
@@ -22,10 +22,10 @@ function MetricsCollector(metricApiKey) {
         const { name, value, attributes } = msg;
         const { count, sum, min, max } = value;
         const summaryData = {
-            count: count || 0,
-            sum: sum || 0,
-            min: min || Infinity,
-            max: max || -Infinity,
+            count: count !== null && count !== void 0 ? count : 0,
+            sum: sum !== null && sum !== void 0 ? sum : 0,
+            min: min !== null && min !== void 0 ? min : Infinity,
+            max: max !== null && max !== void 0 ? max : -Infinity,
         };
         const summaryMetrics = new metrics_1.SummaryMetric(name, summaryData, attributes || {});
         const batch = _metricBatchBuilder(summaryMetrics);
@@ -56,5 +56,4 @@ function MetricsCollector(metricApiKey) {
     };
     return { metric_count_handler, metric_gauge_handler, metric_summary_handler };
 }
-exports.MetricsCollector = MetricsCollector;
 //# sourceMappingURL=metrics-collector.js.map

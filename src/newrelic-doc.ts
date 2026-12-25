@@ -2,11 +2,11 @@
 
 
 const docs = {
-
-  get_info: {
-    desc: 'Get information about newrelic provider.',
-  },
-
+  messages: {
+    get_info: {
+      desc: 'Get information about newrelic provider.',
+    },
+  }
 }
 
 export default docs
